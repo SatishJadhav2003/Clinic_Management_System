@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - Clinic Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <div class="container">
+            <h1>🏥 Clinic Management System</h1>
+            <div id="nav-links">
+                <span id="username"></span>
+                <button onclick="logout()" class="btn">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="dashboard">
+            <h2>Doctor Dashboard</h2>
+
+            <div class="dashboard-menu">
+                <button class="menu-btn active" onclick="showSection('appointments', this)">📅 Appointments</button>
+                <button class="menu-btn" onclick="showSection('patients', this)">👥 Patients</button>
+                <button class="menu-btn" onclick="showSection('reports', this)">📝 Create Report</button>
+                <button class="menu-btn" onclick="showSection('bills', this)">💳 Create Bill</button>
+            </div>
+
+            <!-- Appointments Section -->
+            <div id="appointments" class="section active">
+                <h3>Manage Appointments</h3>
+                <div id="appointmentsList">
+                    <p>Loading appointments...</p>
+                </div>
+            </div>
+
+            <!-- Patients Section -->
+            <div id="patients" class="section hidden">
+                <h3>Patient List</h3>
+                <div id="patientsList">
+                    <p>Loading patients...</p>
+                </div>
+            </div>
+
+            <!-- Create Report Section -->
+            <div id="reports" class="section hidden">
+                <h3>Create Medical Report</h3>
+                <div class="form-container">
+                    <div class="form-group">
+                        <label for="reportPatient">Select Patient:</label>
+                        <select id="reportPatient">
+                            <option value="">-- Loading Patients --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reportTitle">Report Title:</label>
+                        <input type="text" id="reportTitle" placeholder="e.g., Chest X-ray Report">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reportDesc">Description:</label>
+                        <textarea id="reportDesc" rows="5" placeholder="Enter medical findings..."></textarea>
+                    </div>
+
+                    <button onclick="createReport()" class="btn-submit">Create Report</button>
+                </div>
+            </div>
+
+            <!-- Create Bill Section -->
+            <div id="bills" class="section hidden">
+                <h3>Create Bill</h3>
+                <div class="form-container">
+                    <div class="form-group">
+                        <label for="billPatient">Select Patient:</label>
+                        <select id="billPatient">
+                            <option value="">-- Loading Patients --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="billAmount">Amount (₹):</label>
+                        <input type="number" id="billAmount" placeholder="Enter amount" min="0" step="0.01">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="billDesc">Description:</label>
+                        <textarea id="billDesc" rows="5" placeholder="e.g., Consultation fee, Medicine cost..."></textarea>
+                    </div>
+
+                    <button onclick="createBill()" class="btn-submit">Create Bill</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        // Initialize doctor dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            checkLogin('doctor');
+            loadDoctorAppointments();
+            loadPatients();
+        });
+
+        // Load patients list
+        async function loadPatients() {
+            try {
+                const response = await fetch('http://localhost:5000/patients', {
+                    credentials: 'include'
+                });
+
+                const patients = await response.json();
+                const list = document.getElementById('patientsList');
+
+                if (patients.error || patients.length === 0) {
+                    list.innerHTML = '<p>No patients found</p>';
+                    updatePatientSelects([]);
+                    return;
+                }
+
+                // Update patient lists
+                updatePatientSelects(patients);
+
+                // Display patients table
+                let html = '<div class="table">';
+                html += '<div class="table-header"><div>Name</div><div>Email</div><div>Mobile</div></div>';
+
+                patients.forEach(patient => {
+                    html += `<div class="table-row">
+                        <div>${patient.name}</div>
+                        <div>${patient.email}</div>
+                        <div>${patient.mobile}</div>
+                    </div>`;
+                });
+
+                html += '</div>';
+                list.innerHTML = html;
+            } catch (error) {
+                document.getElementById('patientsList').innerHTML = '<p>Error loading patients</p>';
+            }
+        }
+
+        // Update patient select dropdowns
+        function updatePatientSelects(patients) {
+            let html = '<option value="">-- Select Patient --</option>';
+            patients.forEach(patient => {
+                html += `<option value="${patient.id}">${patient.name}</option>`;
+            });
+
+            document.getElementById('reportPatient').innerHTML = html;
+            document.getElementById('billPatient').innerHTML = html;
+        }
+
+        // Load doctor appointments
+        async function loadDoctorAppointments() {
+            try {
+                const response = await fetch('http://localhost:5000/appointments', {
+                    credentials: 'include'
+                });
+
+                const appointments = await response.json();
+                const list = document.getElementById('appointmentsList');
+
+                if (appointments.error || appointments.length === 0) {
+                    list.innerHTML = '<p>No appointments</p>';
+                    return;
+                }
+
+                let html = '<div class="table">';
+                html += '<div class="table-header"><div>Patient</div><div>Disease</div><div>Date</div><div>Status</div><div>Action</div></div>';
+
+                appointments.forEach(apt => {
+                    const statusOptions = apt.status === 'pending' ?
+                        `<button onclick="updateAppointmentStatus(${apt.id}, 'completed')" class="btn-small">Mark Complete</button>` :
+                        '<span class="status completed">Completed</span>';
+
+                    html += `<div class="table-row">
+                        <div>${apt.patient_name}</div>
+                        <div>${apt.disease}</div>
+                        <div>${new Date(apt.appointment_date).toLocaleDateString()}</div>
+                        <div><span class="status ${apt.status}">${apt.status}</span></div>
+                        <div>${statusOptions}</div>
+                    </div>`;
+                });
+
+                html += '</div>';
+                list.innerHTML = html;
+            } catch (error) {
+                document.getElementById('appointmentsList').innerHTML = '<p>Error loading appointments</p>';
+            }
+        }
+
+        // Update appointment status
+        async function updateAppointmentStatus(appointmentId, status) {
+            try {
+                const response = await fetch('http://localhost:5000/update_appointment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        appointment_id: appointmentId,
+                        status: status
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Appointment updated successfully');
+                    loadDoctorAppointments();
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to update appointment'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Create report
+        async function createReport() {
+            const patientId = document.getElementById('reportPatient').value;
+            const title = document.getElementById('reportTitle').value;
+            const description = document.getElementById('reportDesc').value;
+
+            if (!patientId || !title || !description) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/create_report', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        patient_id: parseInt(patientId),
+                        title,
+                        description
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Report created successfully');
+                    document.getElementById('reportPatient').value = '';
+                    document.getElementById('reportTitle').value = '';
+                    document.getElementById('reportDesc').value = '';
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to create report'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Create bill
+        async function createBill() {
+            const patientId = document.getElementById('billPatient').value;
+            const amount = document.getElementById('billAmount').value;
+            const description = document.getElementById('billDesc').value;
+
+            if (!patientId || !amount || !description) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/create_bill', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        patient_id: parseInt(patientId),
+                        amount: parseFloat(amount),
+                        description
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Bill created successfully');
+                    document.getElementById('billPatient').value = '';
+                    document.getElementById('billAmount').value = '';
+                    document.getElementById('billDesc').value = '';
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to create bill'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Show section
+        function showSection(sectionId, btn) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+                section.classList.add('hidden');
+            });
+
+            // Remove active from all buttons
+            document.querySelectorAll('.menu-btn').forEach(button => {
+                button.classList.remove('active');
+            });
+
+            // Show selected section
+            const selectedSection = document.getElementById(sectionId);
+            selectedSection.classList.remove('hidden');
+            selectedSection.classList.add('active');
+            btn.classList.add('active');
+
+            // Load patients if creating report or bill
+            if (sectionId === 'reports' || sectionId === 'bills') {
+                loadPatients();
+            }
+        }
+    </script>
+</body>
+</html>

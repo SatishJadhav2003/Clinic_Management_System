@@ -1,0 +1,104 @@
+╔════════════════════════════════════════════════════════════════╗
+║  🏥 CLINIC MANAGEMENT SYSTEM - QUICK START                      ║
+║                                                                  ║
+║  Perfect for TYBSc Computer Science Final Year Project          ║
+╚════════════════════════════════════════════════════════════════╝
+
+⚡ 5-MINUTE SETUP
+
+═══════════════════════════════════════════════════════════════════
+
+TERMINAL 1 - BACKEND SETUP:
+
+  $ cd API
+  $ pip install -r requirements.txt
+  $ python init_db.py
+  $ python insert_sample_data.py    (optional, for test data)
+  $ python app.py
+
+  ✅ You will see: * Running on http://127.0.0.1:5000
+
+═══════════════════════════════════════════════════════════════════
+
+TERMINAL 2 - FRONTEND SETUP:
+
+  $ cd UI
+  $ python -m http.server 8000
+
+  ✅ You will see: Serving HTTP on port 8000
+
+═══════════════════════════════════════════════════════════════════
+
+BROWSER:
+
+  🌐 Open: http://localhost:8000
+
+═══════════════════════════════════════════════════════════════════
+
+📝 TEST ACCOUNTS (if you ran insert_sample_data.py):
+
+  Patient: john@example.com / 1234
+  Doctor:  sarah@example.com / 1234
+
+═══════════════════════════════════════════════════════════════════
+
+🧪 QUICK TEST:
+
+  1. Login as patient
+  2. Book appointment
+  3. Logout → Login as doctor
+  4. View appointment
+  5. Create report & bill
+  6. Logout → Login as patient
+  7. See new report & bill
+
+═══════════════════════════════════════════════════════════════════
+
+🔧 COMMON FIXES:
+
+  ❌ "ModuleNotFoundError: No module named 'flask'"
+     → pip install flask
+
+  ❌ "Port 5000 already in use"
+     → lsof -i :5000          # Find process
+     → kill -9 <PID>          # Kill it
+
+  ❌ "Database not found"
+     → cd API && python init_db.py
+
+═══════════════════════════════════════════════════════════════════
+
+📚 MORE HELP:
+
+  • Full Setup: Read SETUP.md
+  • Complete Guide: Read README.md
+  • Architecture: Read ARCHITECTURE.md
+  • All Docs: Read INDEX.md
+
+═══════════════════════════════════════════════════════════════════
+
+✅ FEATURES:
+
+  Patient:
+  ✓ Register & Login
+  ✓ Book Appointments
+  ✓ View Reports & Bills
+
+  Doctor:
+  ✓ Register & Login
+  ✓ Manage Appointments
+  ✓ Create Reports & Bills
+
+═══════════════════════════════════════════════════════════════════
+
+🎯 PROJECT INFO:
+
+  Frontend: HTML, CSS, Vanilla JavaScript
+  Backend:  Python Flask
+  Database: SQLite
+
+  No frameworks required - Pure learning project!
+
+═══════════════════════════════════════════════════════════════════
+
+Good luck with your project! 🚀

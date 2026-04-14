@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Dashboard - Clinic Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <div class="container">
+            <h1>🏥 Clinic Management System</h1>
+            <div id="nav-links">
+                <span id="username"></span>
+                <button onclick="logout()" class="btn">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="dashboard">
+            <h2>Patient Dashboard</h2>
+
+            <div class="dashboard-menu">
+                <button class="menu-btn active" onclick="showSection('appointments', this)">📅 Appointments</button>
+                <button class="menu-btn" onclick="showSection('reports', this)">📋 Reports</button>
+                <button class="menu-btn" onclick="showSection('bills', this)">💰 Bills</button>
+            </div>
+
+            <!-- Appointments Section -->
+            <div id="appointments" class="section active">
+                <h3>Book & View Appointments</h3>
+                <button onclick="toggleBookForm()" class="btn">+ Book New Appointment</button>
+
+                <div id="bookForm" class="hidden">
+                    <h4>Book Appointment</h4>
+                    <div class="form-group">
+                        <label for="disease">Disease/Symptoms:</label>
+                        <input type="text" id="disease" placeholder="e.g., Headache, Fever">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="doctor">Select Doctor:</label>
+                        <select id="doctor">
+                            <option value="">-- Loading Doctors --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="appointmentDate">Appointment Date:</label>
+                        <input type="datetime-local" id="appointmentDate">
+                    </div>
+
+                    <button onclick="bookAppointment()" class="btn-submit">Book Appointment</button>
+                    <button onclick="toggleBookForm()" class="btn-secondary">Cancel</button>
+                </div>
+
+                <div id="appointmentsList">
+                    <p>Loading appointments...</p>
+                </div>
+            </div>
+
+            <!-- Reports Section -->
+            <div id="reports" class="section hidden">
+                <h3>Medical Reports</h3>
+                <div id="reportsList">
+                    <p>Loading reports...</p>
+                </div>
+            </div>
+
+            <!-- Bills Section -->
+            <div id="bills" class="section hidden">
+                <h3>Bills</h3>
+                <div id="billsList">
+                    <p>Loading bills...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        // Initialize patient dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            checkLogin('patient');
+            loadPatientAppointments();
+            loadDoctors();
+            loadPatientReports();
+            loadPatientBills();
+        });
+
+        // Toggle book appointment form
+        function toggleBookForm() {
+            const form = document.getElementById('bookForm');
+            form.classList.toggle('hidden');
+        }
+
+        // Load available doctors
+        async function loadDoctors() {
+            try {
+                const response = await fetch('http://localhost:5000/patients', {
+                    credentials: 'include'
+                });
+                // This endpoint is for doctors, so we'll hardcode some doctors for simplicity
+                // In a real app, you'd have a /doctors endpoint
+                const doctorSelect = document.getElementById('doctor');
+                doctorSelect.innerHTML = `
+                    <option value="">-- Select Doctor --</option>
+                    <option value="1">Dr. John Smith</option>
+                    <option value="2">Dr. Sarah Johnson</option>
+                    <option value="3">Dr. Mike Brown</option>
+                `;
+            } catch (error) {
+                console.error('Error loading doctors:', error);
+            }
+        }
+
+        // Book appointment
+        async function bookAppointment() {
+            const disease = document.getElementById('disease').value;
+            const doctorId = document.getElementById('doctor').value;
+            const appointmentDate = document.getElementById('appointmentDate').value;
+
+            if (!disease || !doctorId || !appointmentDate) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/book_appointment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        disease,
+                        doctor_id: parseInt(doctorId),
+                        appointment_date: appointmentDate
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Appointment booked successfully!');
+                    document.getElementById('disease').value = '';
+                    document.getElementById('doctor').value = '';
+                    document.getElementById('appointmentDate').value = '';
+                    toggleBookForm();
+                    loadPatientAppointments();
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to book appointment'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Load patient appointments
+        async function loadPatientAppointments() {
+            try {
+                const response = await fetch('http://localhost:5000/appointments', {
+                    credentials: 'include'
+                });
+
+                const appointments = await response.json();
+                const list = document.getElementById('appointmentsList');
+
+                if (appointments.error) {
+                    list.innerHTML = '<p>No appointments found</p>';
+                    return;
+                }
+
+                if (appointments.length === 0) {
+                    list.innerHTML = '<p>No appointments booked yet</p>';
+                    return;
+                }
+
+                let html = '<div class="table">';
+                html += '<div class="table-header"><div>Disease</div><div>Doctor</div><div>Date</div><div>Status</div></div>';
+
+                appointments.forEach(apt => {
+                    html += `<div class="table-row">
+                        <div>${apt.disease}</div>
+                        <div>${apt.patient_name}</div>
+                        <div>${new Date(apt.appointment_date).toLocaleDateString()}</div>
+                        <div><span class="status ${apt.status}">${apt.status}</span></div>
+                    </div>`;
+                });
+
+                html += '</div>';
+                list.innerHTML = html;
+            } catch (error) {
+                document.getElementById('appointmentsList').innerHTML = '<p>Error loading appointments</p>';
+            }
+        }
+
+        // Load patient reports
+        async function loadPatientReports() {
+            try {
+                const response = await fetch('http://localhost:5000/patient_reports', {
+                    credentials: 'include'
+                });
+
+                const reports = await response.json();
+                const list = document.getElementById('reportsList');
+
+                if (reports.error || reports.length === 0) {
+                    list.innerHTML = '<p>No reports available</p>';
+                    return;
+                }
+
+                let html = '<div class="table">';
+                html += '<div class="table-header"><div>Title</div><div>Description</div><div>Date</div></div>';
+
+                reports.forEach(report => {
+                    html += `<div class="table-row">
+                        <div>${report.title}</div>
+                        <div>${report.description}</div>
+                        <div>${new Date(report.created_at).toLocaleDateString()}</div>
+                    </div>`;
+                });
+
+                html += '</div>';
+                list.innerHTML = html;
+            } catch (error) {
+                document.getElementById('reportsList').innerHTML = '<p>Error loading reports</p>';
+            }
+        }
+
+        // Load patient bills
+        async function loadPatientBills() {
+            try {
+                const response = await fetch('http://localhost:5000/patient_bills', {
+                    credentials: 'include'
+                });
+
+                const bills = await response.json();
+                const list = document.getElementById('billsList');
+
+                if (bills.error || bills.length === 0) {
+                    list.innerHTML = '<p>No bills</p>';
+                    return;
+                }
+
+                let html = '<div class="table">';
+                html += '<div class="table-header"><div>Amount</div><div>Description</div><div>Date</div></div>';
+
+                bills.forEach(bill => {
+                    html += `<div class="table-row">
+                        <div>₹${bill.amount}</div>
+                        <div>${bill.description}</div>
+                        <div>${new Date(bill.created_at).toLocaleDateString()}</div>
+                    </div>`;
+                });
+
+                html += '</div>';
+                list.innerHTML = html;
+            } catch (error) {
+                document.getElementById('billsList').innerHTML = '<p>Error loading bills</p>';
+            }
+        }
+
+        // Show section
+        function showSection(sectionId, btn) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+                section.classList.add('hidden');
+            });
+
+            // Remove active from all buttons
+            document.querySelectorAll('.menu-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected section
+            const selectedSection = document.getElementById(sectionId);
+            selectedSection.classList.remove('hidden');
+            selectedSection.classList.add('active');
+            btn.classList.add('active');
+        }
+    </script>
+</body>
+</html>
